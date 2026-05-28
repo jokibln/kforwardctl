@@ -1,0 +1,48 @@
+.kpf.yaml
+
+# Go / allgemeine Build-Artefakte
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.log
+*.tmp
+
+# Go Profiling/Coverage
+coverage.out
+cover.out
+profile.out
+*.pprof
+*.prof
+
+# Projekt-spezifische Build-Verzeichnisse
+build/
+bin/
+dist/
+
+# Root-Binary (falls lokal gebaut und nicht über build/)
+/kpf
+
+# IDE/Editor
+.idea/
+.vscode/
+.fleet/
+.history/
+
+# OS-spezifisch
+.DS_Store
+Thumbs.db
+
+# Env/Secrets (Beispiel-Datei ausnehmen)
+.env
+.env.*
+!.env.example
+
+# Node/Frontend (falls im web/ genutzt)
+web/node_modules/
+node_modules/
+
+# Docker/Container lokale Dateien
+.docker-compose.override.yml
