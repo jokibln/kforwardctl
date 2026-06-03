@@ -1,27 +1,34 @@
-package main
+// Package process manages the lifecycle of a single `kubectl port-forward`
+// child process.
+package process
 
 import (
 	"bufio"
 	"context"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/jokibln/kpf/internal/config"
 )
 
-type PortForwardProcess struct {
+// PortForward represents a running kubectl port-forward child process.
+type PortForward struct {
 	cmd      *exec.Cmd
 	done     chan error
 	stopOnce sync.Once
-	logger   *log.Logger
+	logger   *slog.Logger
 }
 
-func StartPortForward(ctx context.Context, globalKubeContext string, f Forward, logger *log.Logger) (*PortForwardProcess, error) {
+// Start launches `kubectl port-forward` for the given forward configuration.
+// The returned PortForward must be stopped via Stop to avoid leaking processes.
+func Start(ctx context.Context, globalKubeContext string, f config.Forward, logger *slog.Logger) (*PortForward, error) {
 	args := []string{}
 	contextName := f.EffectiveKubeContext(globalKubeContext)
 	if contextName != "" {
@@ -41,23 +48,23 @@ func StartPortForward(ctx context.Context, globalKubeContext string, f Forward, 
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("stdout pipe: %w", err)
 	}
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("stderr pipe: %w", err)
 	}
 
-	pf := &PortForwardProcess{
+	pf := &PortForward{
 		cmd:    cmd,
 		done:   make(chan error, 1),
 		logger: logger,
 	}
 
-	logger.Printf("running: kubectl %s", shellJoin(args))
+	logger.Info("running kubectl", slog.String("args", shellJoin(args)))
 
 	if err := cmd.Start(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("start kubectl: %w", err)
 	}
 
 	go logPipe(logger, "stdout", stdout)
@@ -71,11 +78,15 @@ func StartPortForward(ctx context.Context, globalKubeContext string, f Forward, 
 	return pf, nil
 }
 
-func (p *PortForwardProcess) Done() <-chan error {
+// Done returns a channel that receives the kubectl exit error (or nil) once
+// the process terminates. The channel is closed afterwards.
+func (p *PortForward) Done() <-chan error {
 	return p.done
 }
 
-func (p *PortForwardProcess) Stop() {
+// Stop terminates the kubectl process, first via SIGTERM (with a 2-second
+// grace period), then SIGKILL. It is safe to call Stop multiple times.
+func (p *PortForward) Stop() {
 	p.stopOnce.Do(func() {
 		if p.cmd == nil || p.cmd.Process == nil {
 			return
@@ -103,16 +114,22 @@ func (p *PortForwardProcess) Stop() {
 	})
 }
 
-func logPipe(logger *log.Logger, streamName string, r io.Reader) {
+func logPipe(logger *slog.Logger, streamName string, r io.Reader) {
 	scanner := bufio.NewScanner(r)
 	for scanner.Scan() {
 		if shouldSuppressKubectlLine(scanner.Text()) {
 			continue
 		}
-		logger.Printf("%s: %s", streamName, scanner.Text())
+		logger.Info("kubectl output",
+			slog.String("stream", streamName),
+			slog.String("line", scanner.Text()),
+		)
 	}
 	if err := scanner.Err(); err != nil {
-		logger.Printf("%s read error: %v", streamName, err)
+		logger.Warn("pipe read error",
+			slog.String("stream", streamName),
+			slog.Any("error", err),
+		)
 	}
 }
 
@@ -129,14 +146,11 @@ func shellJoin(args []string) string {
 
 func shouldSuppressKubectlLine(line string) bool {
 	line = strings.TrimSpace(line)
-
 	if line == "" {
 		return true
 	}
-
 	if strings.HasPrefix(line, "Handling connection for ") {
 		return true
 	}
-
 	return false
 }

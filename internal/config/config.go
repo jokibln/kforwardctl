@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"errors"
@@ -9,12 +9,15 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-type Config struct {
+// File represents the YAML configuration loaded from disk. It contains all
+// settings that are not suitable as CLI flags (notably the list of forwards).
+type File struct {
 	KubeContext string        `yaml:"kubeContext"`
 	Restart     RestartConfig `yaml:"restart"`
 	Forwards    []Forward     `yaml:"forwards"`
 }
 
+// RestartConfig configures the supervisor's restart and health-check behaviour.
 type RestartConfig struct {
 	InitialDelayMs        int `yaml:"initialDelayMs"`
 	MaxDelayMs            int `yaml:"maxDelayMs"`
@@ -22,6 +25,7 @@ type RestartConfig struct {
 	UnhealthyThreshold    int `yaml:"unhealthyThreshold"`
 }
 
+// Forward represents a single kubectl port-forward to supervise.
 type Forward struct {
 	Name         string `yaml:"name"`
 	KubeContext  string `yaml:"kubeContext"`
@@ -32,22 +36,23 @@ type Forward struct {
 	Port         int    `yaml:"port"`
 }
 
-func LoadConfig(path string) (Config, error) {
+// Load reads the YAML config file at path and applies defaults.
+func Load(path string) (File, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return Config{}, err
+		return File{}, fmt.Errorf("read config %s: %w", path, err)
 	}
 
-	var cfg Config
+	var cfg File
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return Config{}, err
+		return File{}, fmt.Errorf("parse config %s: %w", path, err)
 	}
 
 	cfg.applyDefaults()
 	return cfg, nil
 }
 
-func (c *Config) applyDefaults() {
+func (c *File) applyDefaults() {
 	if c.Restart.InitialDelayMs <= 0 {
 		c.Restart.InitialDelayMs = 500
 	}
@@ -67,7 +72,8 @@ func (c *Config) applyDefaults() {
 	}
 }
 
-func (c Config) Validate() error {
+// Validate ensures the configuration is internally consistent.
+func (c File) Validate() error {
 	if len(c.Forwards) == 0 {
 		return errors.New("at least one forward must be configured")
 	}
@@ -108,18 +114,23 @@ func (c Config) Validate() error {
 	return nil
 }
 
-func (c Config) InitialDelay() time.Duration {
+// InitialDelay returns the initial restart back-off duration.
+func (c File) InitialDelay() time.Duration {
 	return time.Duration(c.Restart.InitialDelayMs) * time.Millisecond
 }
 
-func (c Config) MaxDelay() time.Duration {
+// MaxDelay returns the upper bound for the restart back-off duration.
+func (c File) MaxDelay() time.Duration {
 	return time.Duration(c.Restart.MaxDelayMs) * time.Millisecond
 }
 
-func (c Config) HealthCheckInterval() time.Duration {
+// HealthCheckInterval returns the interval between TCP health checks.
+func (c File) HealthCheckInterval() time.Duration {
 	return time.Duration(c.Restart.HealthCheckIntervalMs) * time.Millisecond
 }
 
+// EffectiveKubeContext returns the per-forward kube context if set, otherwise
+// falls back to the supplied global context.
 func (f Forward) EffectiveKubeContext(globalContext string) string {
 	if f.KubeContext != "" {
 		return f.KubeContext
