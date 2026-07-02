@@ -1,4 +1,4 @@
-# Contributing to kpf
+# Contributing to kforwardctl
 
 Thanks for your interest in contributing! This document summarizes the
 conventions used in this repository.
@@ -53,5 +53,5 @@ goreleaser release --snapshot --clean
 
 ## Reporting issues
 
-Please include your `kpf` version (`kpf --version`), OS/architecture, the
-relevant part of your `.kpf.yaml`, and the command you ran.
+Please include your `kforwardctl` version (`kforwardctl --version`), OS/architecture, the
+relevant part of your `.kforwardctl.yaml`, and the command you ran.

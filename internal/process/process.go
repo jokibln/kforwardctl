@@ -14,8 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jokibln/kpf/internal/config"
-	"github.com/jokibln/kpf/internal/ui"
+	"github.com/jokibln/kforwardctl/internal/config"
+	"github.com/jokibln/kforwardctl/internal/ui"
 )
 
 // PortForward represents a running kubectl port-forward child process.

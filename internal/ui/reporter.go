@@ -1,6 +1,6 @@
 // Package ui renders human-friendly, end-user facing status output for the
-// kpf CLI. It replaces raw structured logging for interactive use while
-// still allowing a fully structured (JSON) mode for automation via
+// kforwardctl CLI. It replaces raw structured logging for interactive use
+// while still allowing a fully structured (JSON) mode for automation via
 // SlogReporter.
 package ui
 

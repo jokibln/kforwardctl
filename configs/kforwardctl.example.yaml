@@ -1,5 +1,5 @@
-# Example configuration for kpf.
-# Copy to .kpf.yaml at the project root or pass via --config / KPF_CONFIG.
+# Example configuration for kforwardctl.
+# Copy to .kforwardctl.yaml at the project root or pass via --config / KFORWARDCTL_CONFIG.
 
 kubeContext: ""           # Optional: global kube context, can be overridden per forward
 

@@ -1,6 +1,6 @@
-# kpf
+# kforwardctl
 
-`kpf` is a small CLI that supervises multiple `kubectl port-forward` processes
+`kforwardctl` is a small CLI that supervises multiple `kubectl port-forward` processes
 at once. It restarts forwards automatically when `kubectl` exits or the local
 port stops responding, using exponential back-off, and gives you a clean,
 human-readable overview of what's happening — no more juggling several
@@ -36,14 +36,14 @@ terminal tabs full of raw `kubectl port-forward` output.
 ### Go install
 
 ```sh
-go install github.com/jokibln/kpf/cmd/kpf@latest
+go install github.com/jokibln/kforwardctl/cmd/kforwardctl@latest
 ```
 
 ### From a release
 
 Prebuilt binaries for macOS and Linux (amd64/arm64) are attached to each
-[GitHub Release](https://github.com/jokibln/kpf/releases). Download the
-archive for your platform, extract it, and put the `kpf` binary on your
+[GitHub Release](https://github.com/jokibln/kforwardctl/releases). Download the
+archive for your platform, extract it, and put the `kforwardctl` binary on your
 `PATH`.
 
 ### Homebrew
@@ -54,35 +54,35 @@ first tagged releases published.
 ### From source
 
 ```sh
-git clone https://github.com/jokibln/kpf.git
-cd kpf
-go build -o build/kpf ./cmd/kpf
+git clone https://github.com/jokibln/kforwardctl.git
+cd kforwardctl
+go build -o build/kforwardctl ./cmd/kforwardctl
 ```
 
 ## Usage
 
 ```sh
-kpf up --config .kpf.yaml
+kforwardctl up --config .kforwardctl.yaml
 ```
 
-| Flag          | Env             | Default      | Description                                       |
-|---------------|-----------------|--------------|----------------------------------------------------|
-| `--config,-c` | `KPF_CONFIG`    | `.kpf.yaml`  | Path to the YAML config file.                      |
-| `--log-level` | `KPF_LOG_LEVEL` | `info`       | `debug`, `info`, `warn`, or `error`.                |
-| `--log-json`  | `KPF_LOG_JSON`  | `false`      | Emit structured JSON logs instead of human output.  |
-| `--version`   | –               | –            | Print version information and exit.                |
+| Flag          | Env                     | Default              | Description                                        |
+|---------------|-------------------------|-----------------------|-----------------------------------------------------|
+| `--config,-c` | `KFORWARDCTL_CONFIG`    | `.kforwardctl.yaml`   | Path to the YAML config file.                       |
+| `--log-level` | `KFORWARDCTL_LOG_LEVEL` | `info`                | `debug`, `info`, `warn`, or `error`.                 |
+| `--log-json`  | `KFORWARDCTL_LOG_JSON`  | `false`               | Emit structured JSON logs instead of human output.   |
+| `--version`   | –                       | –                     | Print version information and exit.                 |
 
-By default, `kpf` prints compact, colored status lines meant for interactive
+By default, `kforwardctl` prints compact, colored status lines meant for interactive
 terminal use. Colors are automatically disabled when stderr isn't a terminal
 or when `NO_COLOR` is set. Pass `--log-level debug` to also see the raw
 `kubectl` output for each forward. Pass `--log-json` to get one structured
-JSON object per line instead — useful when running `kpf` under a process
+JSON object per line instead — useful when running `kforwardctl` under a process
 manager or shipping logs to a log aggregator.
 
 ## Configuration
 
-`kpf` reads a YAML file (default `.kpf.yaml`, override with `--config` /
-`KPF_CONFIG`). See [`configs/kpf.example.yaml`](configs/kpf.example.yaml) for
+`kforwardctl` reads a YAML file (default `.kforwardctl.yaml`, override with `--config` /
+`KFORWARDCTL_CONFIG`). See [`configs/kforwardctl.example.yaml`](configs/kforwardctl.example.yaml) for
 a fully annotated example:
 
 ```yaml

@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jokibln/kpf/internal/config"
-	"github.com/jokibln/kpf/internal/health"
-	"github.com/jokibln/kpf/internal/process"
-	"github.com/jokibln/kpf/internal/ui"
+	"github.com/jokibln/kforwardctl/internal/config"
+	"github.com/jokibln/kforwardctl/internal/health"
+	"github.com/jokibln/kforwardctl/internal/process"
+	"github.com/jokibln/kforwardctl/internal/ui"
 )
 
 // Supervisor orchestrates all configured port forwards.

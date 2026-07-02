@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 This project has not had its first tagged release yet. Starting with
 `v0.1.0`, this file's content is superseded by the
-[GitHub Releases](https://github.com/jokibln/kpf/releases) page, whose
+[GitHub Releases](https://github.com/jokibln/kforwardctl/releases) page, whose
 release notes are generated automatically from
 [Conventional Commits](https://www.conventionalcommits.org/) by
 [GoReleaser](https://goreleaser.com) (see `.goreleaser.yaml`).

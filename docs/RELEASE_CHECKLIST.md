@@ -5,7 +5,7 @@ manually — nothing here is automated by the AI/agent.
 
 1. **Create the repository** (public):
    ```sh
-   gh repo create jokibln/kpf --public --source=. --remote=origin --description "Kubernetes port-forward supervisor with human-friendly CLI output"
+   gh repo create jokibln/kforwardctl --public --source=. --remote=origin --description "Kubernetes port-forward supervisor with human-friendly CLI output"
    ```
 2. **Push the code:**
    ```sh
@@ -13,7 +13,7 @@ manually — nothing here is automated by the AI/agent.
    ```
 3. **Set repository topics** (Settings → General, or via `gh`):
    ```sh
-   gh repo edit jokibln/kpf --add-topic kubernetes --add-topic kubectl --add-topic cli --add-topic port-forward --add-topic go
+   gh repo edit jokibln/kforwardctl --add-topic kubernetes --add-topic kubectl --add-topic cli --add-topic port-forward --add-topic go
    ```
 4. **Enable branch protection on `main`** (Settings → Branches): require
    the `tidy`, `lint`, `test`, and `build` CI checks to pass before merging,
@@ -25,7 +25,7 @@ manually — nothing here is automated by the AI/agent.
    ```
    This triggers `.github/workflows/release.yml`, which runs GoReleaser and
    publishes binaries + checksums + changelog to the GitHub Releases page.
-6. **Verify** the release assets and `kpf --version` output of a downloaded
+6. **Verify** the release assets and `kforwardctl --version` output of a downloaded
    binary.
 
 ## Later: Homebrew distribution
@@ -41,5 +41,5 @@ can be added without re-doing the above:
    `.github/workflows/release.yml`.
 4. Users can then install via:
    ```sh
-   brew install jokibln/tap/kpf
+   brew install jokibln/tap/kforwardctl
    ```

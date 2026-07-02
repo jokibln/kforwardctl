@@ -1,4 +1,4 @@
-module github.com/jokibln/kpf
+module github.com/jokibln/kforwardctl
 
 go 1.26
 

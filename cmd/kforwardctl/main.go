@@ -1,4 +1,4 @@
-// Package main is the entry point of the kpf CLI.
+// Package main is the entry point of the kforwardctl CLI.
 package main
 
 import (
@@ -12,9 +12,9 @@ import (
 
 	"github.com/alecthomas/kong"
 
-	"github.com/jokibln/kpf/internal/config"
-	"github.com/jokibln/kpf/internal/supervisor"
-	"github.com/jokibln/kpf/internal/ui"
+	"github.com/jokibln/kforwardctl/internal/config"
+	"github.com/jokibln/kforwardctl/internal/supervisor"
+	"github.com/jokibln/kforwardctl/internal/ui"
 )
 
 // Version, commit and date are set at build time via -ldflags, e.g.:
@@ -30,8 +30,8 @@ var (
 
 // CLI is the top-level kong command structure.
 type CLI struct {
-	LogLevel string           `kong:"name='log-level',env='KPF_LOG_LEVEL',default='info',enum='debug,info,warn,error',help='Verbosity of the CLI output.'"`
-	LogJSON  bool             `kong:"name='log-json',env='KPF_LOG_JSON',default='false',help='Emit structured JSON logs instead of human-readable output.'"`
+	LogLevel string           `kong:"name='log-level',env='KFORWARDCTL_LOG_LEVEL',default='info',enum='debug,info,warn,error',help='Verbosity of the CLI output.'"`
+	LogJSON  bool             `kong:"name='log-json',env='KFORWARDCTL_LOG_JSON',default='false',help='Emit structured JSON logs instead of human-readable output.'"`
 	Version  kong.VersionFlag `kong:"name='version',help='Print version information and exit.'"`
 
 	Up UpCmd `kong:"cmd,help='Start and supervise all configured port forwards.'"`
@@ -39,7 +39,7 @@ type CLI struct {
 
 // UpCmd starts the supervisor.
 type UpCmd struct {
-	Config string `kong:"name='config',short='c',env='KPF_CONFIG',default='.kpf.yaml',help='Path to YAML config file.'"`
+	Config string `kong:"name='config',short='c',env='KFORWARDCTL_CONFIG',default='.kforwardctl.yaml',help='Path to YAML config file.'"`
 }
 
 // Run executes the "up" command.
@@ -69,8 +69,8 @@ func (u *UpCmd) Run(reporter ui.Reporter) error {
 func main() {
 	var cli CLI
 	kctx := kong.Parse(&cli,
-		kong.Name("kpf"),
-		kong.Description("kpf - Kubernetes port-forward supervisor"),
+		kong.Name("kforwardctl"),
+		kong.Description("kforwardctl - Kubernetes port-forward supervisor"),
 		kong.UsageOnError(),
 		kong.Vars{"version": versionString()},
 	)

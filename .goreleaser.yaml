@@ -1,15 +1,17 @@
-# GoReleaser configuration for kpf.
+# GoReleaser configuration for kforwardctl.
 # See https://goreleaser.com for documentation on all available options.
 version: 2
+
+project_name: kforwardctl
 
 before:
   hooks:
     - go mod tidy
 
 builds:
-  - id: kpf
-    main: ./cmd/kpf
-    binary: kpf
+  - id: kforwardctl
+    main: ./cmd/kforwardctl
+    binary: kforwardctl
     env:
       - CGO_ENABLED=0
     goos:
@@ -25,14 +27,14 @@ builds:
       - -X main.date={{ .Date }}
 
 archives:
-  - id: kpf
+  - id: kforwardctl
     formats: [tar.gz]
     name_template: >-
       {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
     files:
       - LICENSE
       - README.md
-      - configs/kpf.example.yaml
+      - configs/kforwardctl.example.yaml
 
 checksum:
   name_template: "checksums.txt"
@@ -58,4 +60,4 @@ changelog:
 release:
   github:
     owner: jokibln
-    name: kpf
+    name: kforwardctl

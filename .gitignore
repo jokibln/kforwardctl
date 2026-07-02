@@ -1,4 +1,4 @@
-.kpf.yaml
+.kforwardctl.yaml
 
 # Go / allgemeine Build-Artefakte
 *.exe
@@ -23,7 +23,7 @@ bin/
 dist/
 
 # Root-Binary (falls lokal gebaut und nicht über build/)
-/kpf
+/kforwardctl
 
 # IDE/Editor
 .idea/
