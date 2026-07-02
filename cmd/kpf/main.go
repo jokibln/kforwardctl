@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -16,10 +17,22 @@ import (
 	"github.com/jokibln/kpf/internal/ui"
 )
 
+// Version, commit and date are set at build time via -ldflags, e.g.:
+//
+//	go build -ldflags "-X main.version=v0.1.0 -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+//
+// They default to "dev"/"none"/"unknown" for local (non-release) builds.
+var (
+	version = "dev"
+	commit  = "none"
+	date    = "unknown"
+)
+
 // CLI is the top-level kong command structure.
 type CLI struct {
-	LogLevel string `kong:"name='log-level',env='KPF_LOG_LEVEL',default='info',enum='debug,info,warn,error',help='Verbosity of the CLI output.'"`
-	LogJSON  bool   `kong:"name='log-json',env='KPF_LOG_JSON',default='false',help='Emit structured JSON logs instead of human-readable output.'"`
+	LogLevel string           `kong:"name='log-level',env='KPF_LOG_LEVEL',default='info',enum='debug,info,warn,error',help='Verbosity of the CLI output.'"`
+	LogJSON  bool             `kong:"name='log-json',env='KPF_LOG_JSON',default='false',help='Emit structured JSON logs instead of human-readable output.'"`
+	Version  kong.VersionFlag `kong:"name='version',help='Print version information and exit.'"`
 
 	Up UpCmd `kong:"cmd,help='Start and supervise all configured port forwards.'"`
 }
@@ -59,6 +72,7 @@ func main() {
 		kong.Name("kpf"),
 		kong.Description("kpf - Kubernetes port-forward supervisor"),
 		kong.UsageOnError(),
+		kong.Vars{"version": versionString()},
 	)
 
 	reporter := buildReporter(cli.LogLevel, cli.LogJSON)
@@ -79,6 +93,12 @@ func buildReporter(level string, asJSON bool) ui.Reporter {
 		return ui.NewSlogReporter(buildLogger(level))
 	}
 	return ui.NewHumanReporter(os.Stderr, ui.ParseLevel(level))
+}
+
+// versionString formats the build-time version, commit and date into a
+// single human-readable string used by the --version flag.
+func versionString() string {
+	return fmt.Sprintf("%s (commit %s, built %s)", version, commit, date)
 }
 
 func buildLogger(level string) *slog.Logger {

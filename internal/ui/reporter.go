@@ -117,9 +117,9 @@ func (h *HumanReporter) printLine(min Level, color, icon, format string, args ..
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.color {
-		fmt.Fprintf(h.out, "%s%s%s %s\n", color, icon, colorReset, msg)
+		_, _ = fmt.Fprintf(h.out, "%s%s%s %s\n", color, icon, colorReset, msg)
 	} else {
-		fmt.Fprintf(h.out, "%s %s\n", icon, msg)
+		_, _ = fmt.Fprintf(h.out, "%s %s\n", icon, msg)
 	}
 }
 

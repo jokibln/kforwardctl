@@ -1,0 +1,125 @@
+# kpf
+
+`kpf` is a small CLI that supervises multiple `kubectl port-forward` processes
+at once. It restarts forwards automatically when `kubectl` exits or the local
+port stops responding, using exponential back-off, and gives you a clean,
+human-readable overview of what's happening — no more juggling several
+terminal tabs full of raw `kubectl port-forward` output.
+
+```
+▶ starting 2 port-forward(s)
+✓ api                 started   127.0.0.1:8080 → svc/api:80
+✓ db                  started   127.0.0.1:5432 → svc/postgres:5432
+⚠ db                  health check failing (1/3)
+↻ db                  restarting in 1s (local port became unhealthy)
+✓ db                  started   127.0.0.1:5432 → svc/postgres:5432
+```
+
+## Features
+
+- Supervises any number of `kubectl port-forward` processes in parallel.
+- Automatic restart with exponential back-off on `kubectl` exit or local-port
+  health-check failure.
+- TCP health checks against the forwarded local port.
+- Per-forward Kubernetes context override, with a global fallback.
+- Human-friendly, colored status output by default; structured JSON logging
+  (`--log-json`) for automation and log aggregation.
+- Graceful shutdown on `Ctrl+C` / `SIGTERM`.
+
+## Requirements
+
+- `kubectl` on your `PATH`, configured with access to the target cluster(s).
+- Go 1.26+ (only if building from source).
+
+## Installation
+
+### Go install
+
+```sh
+go install github.com/jokibln/kpf/cmd/kpf@latest
+```
+
+### From a release
+
+Prebuilt binaries for macOS and Linux (amd64/arm64) are attached to each
+[GitHub Release](https://github.com/jokibln/kpf/releases). Download the
+archive for your platform, extract it, and put the `kpf` binary on your
+`PATH`.
+
+### Homebrew
+
+Not yet available — planned for a future release once the project has its
+first tagged releases published.
+
+### From source
+
+```sh
+git clone https://github.com/jokibln/kpf.git
+cd kpf
+go build -o build/kpf ./cmd/kpf
+```
+
+## Usage
+
+```sh
+kpf up --config .kpf.yaml
+```
+
+| Flag          | Env             | Default      | Description                                       |
+|---------------|-----------------|--------------|----------------------------------------------------|
+| `--config,-c` | `KPF_CONFIG`    | `.kpf.yaml`  | Path to the YAML config file.                      |
+| `--log-level` | `KPF_LOG_LEVEL` | `info`       | `debug`, `info`, `warn`, or `error`.                |
+| `--log-json`  | `KPF_LOG_JSON`  | `false`      | Emit structured JSON logs instead of human output.  |
+| `--version`   | –               | –            | Print version information and exit.                |
+
+By default, `kpf` prints compact, colored status lines meant for interactive
+terminal use. Colors are automatically disabled when stderr isn't a terminal
+or when `NO_COLOR` is set. Pass `--log-level debug` to also see the raw
+`kubectl` output for each forward. Pass `--log-json` to get one structured
+JSON object per line instead — useful when running `kpf` under a process
+manager or shipping logs to a log aggregator.
+
+## Configuration
+
+`kpf` reads a YAML file (default `.kpf.yaml`, override with `--config` /
+`KPF_CONFIG`). See [`configs/kpf.example.yaml`](configs/kpf.example.yaml) for
+a fully annotated example:
+
+```yaml
+kubeContext: "" # Optional: global kube context, can be overridden per forward
+
+restart:
+  initialDelayMs: 500     # Initial back-off after a failed start
+  maxDelayMs: 10000        # Upper bound for the back-off
+  healthCheckIntervalMs: 5000
+  unhealthyThreshold: 3    # Consecutive failed checks before restart
+
+forwards:
+  - name: api
+    namespace: default
+    resource: svc/api
+    localAddress: 127.0.0.1
+    localPort: 8080
+    port: 80
+
+  - name: db
+    namespace: data
+    resource: svc/postgres
+    localPort: 5432
+    port: 5432
+```
+
+Each entry under `forwards` maps 1:1 to a `kubectl port-forward` invocation.
+`localAddress` defaults to `127.0.0.1` if omitted. `kubeContext` can be set
+globally and/or overridden per forward.
+
+## Contributing
+
+Contributions are welcome! Please see [`CONTRIBUTING.md`](CONTRIBUTING.md)
+for branch/commit conventions and the local development workflow. See
+[`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) for the maintainer
+release process.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).

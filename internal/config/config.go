@@ -38,7 +38,7 @@ type Forward struct {
 
 // Load reads the YAML config file at path and applies defaults.
 func Load(path string) (File, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // path is an explicit user-supplied CLI flag (--config), not attacker-controlled input.
 	if err != nil {
 		return File{}, fmt.Errorf("read config %s: %w", path, err)
 	}

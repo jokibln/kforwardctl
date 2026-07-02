@@ -43,7 +43,7 @@ func Start(ctx context.Context, globalKubeContext string, f config.Forward, repo
 		fmt.Sprintf("%d:%d", f.LocalPort, f.Port),
 	)
 
-	cmd := exec.CommandContext(ctx, "kubectl", args...)
+	cmd := exec.CommandContext(ctx, "kubectl", args...) //nolint:gosec // args are built entirely from the local YAML config, not external/untrusted input.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 
 	stdout, err := cmd.StdoutPipe()
