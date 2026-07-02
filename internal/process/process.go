@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"log/slog"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -16,6 +15,7 @@ import (
 	"time"
 
 	"github.com/jokibln/kpf/internal/config"
+	"github.com/jokibln/kpf/internal/ui"
 )
 
 // PortForward represents a running kubectl port-forward child process.
@@ -23,12 +23,12 @@ type PortForward struct {
 	cmd      *exec.Cmd
 	done     chan error
 	stopOnce sync.Once
-	logger   *slog.Logger
+	reporter ui.ForwardReporter
 }
 
 // Start launches `kubectl port-forward` for the given forward configuration.
 // The returned PortForward must be stopped via Stop to avoid leaking processes.
-func Start(ctx context.Context, globalKubeContext string, f config.Forward, logger *slog.Logger) (*PortForward, error) {
+func Start(ctx context.Context, globalKubeContext string, f config.Forward, reporter ui.ForwardReporter) (*PortForward, error) {
 	args := []string{}
 	contextName := f.EffectiveKubeContext(globalKubeContext)
 	if contextName != "" {
@@ -56,19 +56,19 @@ func Start(ctx context.Context, globalKubeContext string, f config.Forward, logg
 	}
 
 	pf := &PortForward{
-		cmd:    cmd,
-		done:   make(chan error, 1),
-		logger: logger,
+		cmd:      cmd,
+		done:     make(chan error, 1),
+		reporter: reporter,
 	}
 
-	logger.Info("running kubectl", slog.String("args", shellJoin(args)))
+	reporter.KubectlCommand(shellJoin(args))
 
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start kubectl: %w", err)
 	}
 
-	go logPipe(logger, "stdout", stdout)
-	go logPipe(logger, "stderr", stderr)
+	go logPipe(reporter, "stdout", stdout)
+	go logPipe(reporter, "stderr", stderr)
 
 	go func() {
 		pf.done <- cmd.Wait()
@@ -114,22 +114,16 @@ func (p *PortForward) Stop() {
 	})
 }
 
-func logPipe(logger *slog.Logger, streamName string, r io.Reader) {
+func logPipe(reporter ui.ForwardReporter, streamName string, r io.Reader) {
 	scanner := bufio.NewScanner(r)
 	for scanner.Scan() {
 		if shouldSuppressKubectlLine(scanner.Text()) {
 			continue
 		}
-		logger.Info("kubectl output",
-			slog.String("stream", streamName),
-			slog.String("line", scanner.Text()),
-		)
+		reporter.KubectlOutput(streamName, scanner.Text())
 	}
 	if err := scanner.Err(); err != nil {
-		logger.Warn("pipe read error",
-			slog.String("stream", streamName),
-			slog.Any("error", err),
-		)
+		reporter.PipeError(streamName, err)
 	}
 }
 

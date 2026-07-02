@@ -6,24 +6,24 @@ package supervisor
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/jokibln/kpf/internal/config"
 	"github.com/jokibln/kpf/internal/health"
 	"github.com/jokibln/kpf/internal/process"
+	"github.com/jokibln/kpf/internal/ui"
 )
 
 // Supervisor orchestrates all configured port forwards.
 type Supervisor struct {
-	cfg    config.File
-	logger *slog.Logger
+	cfg      config.File
+	reporter ui.Reporter
 }
 
 // New constructs a Supervisor.
-func New(cfg config.File, logger *slog.Logger) *Supervisor {
-	return &Supervisor{cfg: cfg, logger: logger}
+func New(cfg config.File, reporter ui.Reporter) *Supervisor {
+	return &Supervisor{cfg: cfg, reporter: reporter}
 }
 
 // Run starts one goroutine per configured forward and blocks until ctx is
@@ -43,13 +43,13 @@ func (s *Supervisor) Run(ctx context.Context) error {
 	}
 
 	<-ctx.Done()
-	s.logger.Info("shutdown requested, stopping port forwards")
+	s.reporter.ShuttingDown()
 	wg.Wait()
 	return ctx.Err()
 }
 
 func (s *Supervisor) superviseForward(ctx context.Context, f config.Forward) {
-	logger := s.logger.With(slog.String("forward", f.Name))
+	fr := s.reporter.ForForward(f.Name)
 
 	backoff := s.cfg.InitialDelay()
 	maxBackoff := s.cfg.MaxDelay()
@@ -59,9 +59,9 @@ func (s *Supervisor) superviseForward(ctx context.Context, f config.Forward) {
 			return
 		}
 
-		pf, err := process.Start(ctx, s.cfg.KubeContext, f, logger)
+		pf, err := process.Start(ctx, s.cfg.KubeContext, f, fr)
 		if err != nil {
-			logger.Error("failed to start kubectl", slog.Any("error", err))
+			fr.StartFailed(err)
 			if !sleepOrDone(ctx, backoff) {
 				return
 			}
@@ -69,20 +69,20 @@ func (s *Supervisor) superviseForward(ctx context.Context, f config.Forward) {
 			continue
 		}
 
-		logger.Info("started",
-			slog.String("local", fmt.Sprintf("%s:%d", f.LocalAddress, f.LocalPort)),
-			slog.String("remote", fmt.Sprintf("%s:%d", f.Resource, f.Port)),
+		fr.Started(
+			fmt.Sprintf("%s:%d", f.LocalAddress, f.LocalPort),
+			fmt.Sprintf("%s:%d", f.Resource, f.Port),
 		)
 
-		reason := s.monitorForward(ctx, f, pf, logger)
+		reason := s.monitorForward(ctx, f, pf, fr)
 		pf.Stop()
 
 		if ctx.Err() != nil {
-			logger.Info("stopped")
+			fr.Stopped()
 			return
 		}
 
-		logger.Warn("restart required", slog.String("reason", reason))
+		fr.Restarting(reason, backoff)
 		if !sleepOrDone(ctx, backoff) {
 			return
 		}
@@ -90,7 +90,7 @@ func (s *Supervisor) superviseForward(ctx context.Context, f config.Forward) {
 	}
 }
 
-func (s *Supervisor) monitorForward(ctx context.Context, f config.Forward, pf *process.PortForward, logger *slog.Logger) string {
+func (s *Supervisor) monitorForward(ctx context.Context, f config.Forward, pf *process.PortForward, fr ui.ForwardReporter) string {
 	ticker := time.NewTicker(s.cfg.HealthCheckInterval())
 	defer ticker.Stop()
 
@@ -109,17 +109,14 @@ func (s *Supervisor) monitorForward(ctx context.Context, f config.Forward, pf *p
 			ok := health.CheckTCPPort(f.LocalAddress, f.LocalPort, 1500*time.Millisecond)
 			if ok {
 				if unhealthyCount > 0 {
-					logger.Info("health check recovered")
+					fr.HealthCheckRecovered()
 				}
 				unhealthyCount = 0
 				continue
 			}
 
 			unhealthyCount++
-			logger.Warn("health check failed",
-				slog.Int("count", unhealthyCount),
-				slog.Int("threshold", s.cfg.Restart.UnhealthyThreshold),
-			)
+			fr.HealthCheckFailed(unhealthyCount, s.cfg.Restart.UnhealthyThreshold)
 			if unhealthyCount >= s.cfg.Restart.UnhealthyThreshold {
 				return "local port became unhealthy"
 			}

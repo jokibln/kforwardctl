@@ -13,12 +13,13 @@ import (
 
 	"github.com/jokibln/kpf/internal/config"
 	"github.com/jokibln/kpf/internal/supervisor"
+	"github.com/jokibln/kpf/internal/ui"
 )
 
 // CLI is the top-level kong command structure.
 type CLI struct {
-	LogLevel string `kong:"name='log-level',env='KPF_LOG_LEVEL',default='info',enum='debug,info,warn,error',help='Logging level.'"`
-	LogJSON  bool   `kong:"name='log-json',env='KPF_LOG_JSON',default='false',help='Emit logs as JSON.'"`
+	LogLevel string `kong:"name='log-level',env='KPF_LOG_LEVEL',default='info',enum='debug,info,warn,error',help='Verbosity of the CLI output.'"`
+	LogJSON  bool   `kong:"name='log-json',env='KPF_LOG_JSON',default='false',help='Emit structured JSON logs instead of human-readable output.'"`
 
 	Up UpCmd `kong:"cmd,help='Start and supervise all configured port forwards.'"`
 }
@@ -29,7 +30,7 @@ type UpCmd struct {
 }
 
 // Run executes the "up" command.
-func (u *UpCmd) Run(logger *slog.Logger) error {
+func (u *UpCmd) Run(reporter ui.Reporter) error {
 	cfg, err := config.Load(u.Config)
 	if err != nil {
 		return err
@@ -41,14 +42,14 @@ func (u *UpCmd) Run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	logger.Info("starting", slog.Int("forwards", len(cfg.Forwards)))
+	reporter.Startup(len(cfg.Forwards))
 
-	sup := supervisor.New(cfg, logger)
+	sup := supervisor.New(cfg, reporter)
 	if err := sup.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		return err
 	}
 
-	logger.Info("stopped")
+	reporter.Stopped()
 	return nil
 }
 
@@ -60,15 +61,27 @@ func main() {
 		kong.UsageOnError(),
 	)
 
-	logger := buildLogger(cli.LogLevel, cli.LogJSON)
+	reporter := buildReporter(cli.LogLevel, cli.LogJSON)
+	kctx.BindTo(reporter, (*ui.Reporter)(nil))
 
-	if err := kctx.Run(logger); err != nil {
-		logger.Error("command failed", slog.Any("error", err))
+	if err := kctx.Run(); err != nil {
+		reporter.Error("command failed", err)
 		os.Exit(1)
 	}
 }
 
-func buildLogger(level string, asJSON bool) *slog.Logger {
+// buildReporter constructs the ui.Reporter used for all CLI output. In
+// human mode (the default) it renders compact, colored status lines meant
+// for interactive terminal use. With --log-json it falls back to fully
+// structured JSON logging suited for automation and log aggregation.
+func buildReporter(level string, asJSON bool) ui.Reporter {
+	if asJSON {
+		return ui.NewSlogReporter(buildLogger(level))
+	}
+	return ui.NewHumanReporter(os.Stderr, ui.ParseLevel(level))
+}
+
+func buildLogger(level string) *slog.Logger {
 	var lvl slog.Level
 	switch level {
 	case "debug":
@@ -82,12 +95,6 @@ func buildLogger(level string, asJSON bool) *slog.Logger {
 	}
 
 	opts := &slog.HandlerOptions{Level: lvl}
-
-	var handler slog.Handler
-	if asJSON {
-		handler = slog.NewJSONHandler(os.Stderr, opts)
-	} else {
-		handler = slog.NewTextHandler(os.Stderr, opts)
-	}
+	handler := slog.NewJSONHandler(os.Stderr, opts)
 	return slog.New(handler)
 }
