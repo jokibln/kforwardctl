@@ -74,12 +74,17 @@ func (s *Supervisor) superviseForward(ctx context.Context, f config.Forward) {
 			fmt.Sprintf("%s:%d", f.Resource, f.Port),
 		)
 
+		startedAt := time.Now()
 		reason := s.monitorForward(ctx, f, pf, fr)
 		pf.Stop()
 
 		if ctx.Err() != nil {
 			fr.Stopped()
 			return
+		}
+
+		if time.Since(startedAt) >= maxBackoff {
+			backoff = s.cfg.InitialDelay()
 		}
 
 		fr.Restarting(reason, backoff)
