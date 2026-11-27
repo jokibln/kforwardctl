@@ -13,13 +13,13 @@ forwards:
   - name: api
     namespace: default
     resource: svc/api
+    port: 80
     localAddress: 127.0.0.1
     localPort: 8080
-    port: 80
 
   - name: db
     namespace: data
     resource: svc/postgres
-    localPort: 5432
     port: 5432
+    localPort: 5432
 
