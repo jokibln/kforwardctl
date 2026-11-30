@@ -13,6 +13,7 @@ import (
 	"github.com/alecthomas/kong"
 
 	"github.com/jokibln/kforwardctl/internal/config"
+	"github.com/jokibln/kforwardctl/internal/process"
 	"github.com/jokibln/kforwardctl/internal/supervisor"
 	"github.com/jokibln/kforwardctl/internal/ui"
 )
@@ -59,6 +60,9 @@ func (u *UpCmd) Run(reporter ui.Reporter) error {
 		return err
 	}
 	if err := cfg.Validate(); err != nil {
+		return err
+	}
+	if err := process.EnsureKubectl(); err != nil {
 		return err
 	}
 

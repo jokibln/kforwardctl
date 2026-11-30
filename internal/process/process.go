@@ -26,6 +26,18 @@ type PortForward struct {
 	reporter ui.ForwardReporter
 }
 
+// EnsureKubectl verifies that the kubectl binary can be found on the PATH.
+func EnsureKubectl() error {
+	return ensureKubectl(exec.LookPath)
+}
+
+func ensureKubectl(lookPath func(string) (string, error)) error {
+	if _, err := lookPath("kubectl"); err != nil {
+		return fmt.Errorf("kubectl not found in PATH (install it, e.g. `brew install kubernetes-cli`): %w", err)
+	}
+	return nil
+}
+
 // Start launches `kubectl port-forward` for the given forward configuration.
 // The returned PortForward must be stopped via Stop to avoid leaking processes.
 func Start(ctx context.Context, globalKubeContext string, f config.Forward, reporter ui.ForwardReporter) (*PortForward, error) {

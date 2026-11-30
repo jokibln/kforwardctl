@@ -48,14 +48,15 @@ archive for your platform, extract it, and put the `kforwardctl` binary on your
 
 ### Homebrew
 
-Planned (via a personal tap). Once available:
+Install via the personal tap:
 
 ```sh
-brew install jokibln/tap/kforwardctl
+brew install --cask jokibln/tap/kforwardctl
 ```
 
-Homebrew installs only the binary (`$(brew --prefix)/bin/kforwardctl`); it does
-not create a config file. See [Quick start](#quick-start) below.
+This installs the binary (`$(brew --prefix)/bin/kforwardctl`). `kubectl` is not
+installed automatically; install it separately (e.g. `brew install kubernetes-cli`).
+It does not create a config file. See [Quick start](#quick-start) below.
 
 ### From source
 

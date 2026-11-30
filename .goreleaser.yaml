@@ -61,3 +61,29 @@ release:
   github:
     owner: jokibln
     name: kforwardctl
+
+homebrew_casks:
+  - name: kforwardctl
+    ids:
+      - kforwardctl
+    binaries:
+      - kforwardctl
+    repository:
+      owner: jokibln
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/jokibln/kforwardctl
+    description: Kubernetes port-forward supervisor with human-friendly CLI output
+    caveats: |
+      kforwardctl requires kubectl in your PATH (e.g. `brew install kubernetes-cli`).
+
+      It also needs a config file. Copy the example to get started:
+        mkdir -p ~/.config/kforwardctl
+        curl -fsSL https://raw.githubusercontent.com/jokibln/kforwardctl/main/configs/kforwardctl.example.yaml \
+          -o ~/.config/kforwardctl/config.yaml
+    # The binary is not signed/notarized; remove the quarantine flag so
+    # Gatekeeper does not block it.
+    hooks:
+      post:
+        install_steps: |
+          run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/kforwardctl"]

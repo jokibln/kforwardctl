@@ -28,18 +28,22 @@ manually — nothing here is automated by the AI/agent.
 6. **Verify** the release assets and `kforwardctl --version` output of a downloaded
    binary.
 
-## Later: Homebrew distribution
+## Homebrew distribution
 
-Once `v0.1.0` (or later) exists as a GitHub Release, Homebrew installation
-can be added without re-doing the above:
+The repo is already prepared (`homebrew_casks:` in `.goreleaser.yaml`, token wired in
+`.github/workflows/release.yml`). One-time manual steps:
 
-1. Create a tap repository, e.g. `jokibln/homebrew-tap`.
-2. Add a `brews:` section to `.goreleaser.yaml` pointing at that tap
-   (GoReleaser can auto-generate and push the formula on every release).
-3. Add a `HOMEBREW_TAP_GITHUB_TOKEN` secret (a PAT with `repo` scope for the
-   tap repo) to this repository's Actions secrets, and reference it in
-   `.github/workflows/release.yml`.
+1. Create the tap repository (public, must start with `homebrew-`):
+   ```sh
+   gh repo create jokibln/homebrew-tap --public --description "Homebrew tap" --add-readme
+   ```
+2. Create a fine-grained PAT limited to `jokibln/homebrew-tap` with
+   `Contents: Read and write`, then store it as a secret here:
+   ```sh
+   gh secret set HOMEBREW_TAP_GITHUB_TOKEN --repo jokibln/kforwardctl
+   ```
+3. Push a new `v*` tag. GoReleaser pushes the formula to the tap.
 4. Users can then install via:
    ```sh
-   brew install jokibln/tap/kforwardctl
+   brew install --cask jokibln/tap/kforwardctl
    ```

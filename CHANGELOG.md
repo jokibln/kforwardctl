@@ -16,3 +16,4 @@ release notes are generated automatically from
 - Config lookup: `--config`, then `./.kforwardctl.yaml`, then
   `$XDG_CONFIG_HOME/kforwardctl/config.yaml` (`~/.config/...`).
 - Supervisor resets the restart back-off after a stable run.
+- `up` exits with an error if `kubectl` is not found in the `PATH`.

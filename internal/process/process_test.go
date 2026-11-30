@@ -1,6 +1,23 @@
 package process
 
-import "testing"
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+func TestEnsureKubectl(t *testing.T) {
+	found := func(string) (string, error) { return "/usr/bin/kubectl", nil }
+	if err := ensureKubectl(found); err != nil {
+		t.Fatalf("ensureKubectl returned error when kubectl exists: %v", err)
+	}
+
+	missing := func(string) (string, error) { return "", errors.New("not found") }
+	err := ensureKubectl(missing)
+	if err == nil || !strings.Contains(err.Error(), "kubectl not found in PATH") {
+		t.Fatalf("ensureKubectl error = %v, want 'kubectl not found in PATH'", err)
+	}
+}
 
 func TestShellJoin(t *testing.T) {
 	got := shellJoin([]string{"-n", "my ns", "port-forward"})
