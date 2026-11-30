@@ -39,12 +39,22 @@ type CLI struct {
 
 // UpCmd starts the supervisor.
 type UpCmd struct {
-	Config string `kong:"name='config',short='c',env='KFORWARDCTL_CONFIG',default='.kforwardctl.yaml',help='Path to YAML config file.'"`
+	Config        string `kong:"name='config',short='c',env='KFORWARDCTL_CONFIG',help='Path to YAML config file. Default: ./.kforwardctl.yaml, then $XDG_CONFIG_HOME/kforwardctl/config.yaml (~/.config/kforwardctl/config.yaml).'"`
+	XDGConfigHome string `kong:"name='xdg-config-home',env='XDG_CONFIG_HOME',hidden"`
 }
 
 // Run executes the "up" command.
 func (u *UpCmd) Run(reporter ui.Reporter) error {
-	cfg, err := config.Load(u.Config)
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		homeDir = ""
+	}
+	path, err := config.Resolve(u.Config, config.SearchPaths(u.XDGConfigHome, homeDir))
+	if err != nil {
+		return err
+	}
+
+	cfg, err := config.Load(path)
 	if err != nil {
 		return err
 	}

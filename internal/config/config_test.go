@@ -16,6 +16,43 @@ func writeTempConfig(t *testing.T, content string) string {
 	return path
 }
 
+func TestSearchPaths(t *testing.T) {
+	got := SearchPaths("/xdg", "/home/u")
+	want := []string{".kforwardctl.yaml", filepath.Join("/xdg", "kforwardctl", "config.yaml")}
+	if len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("SearchPaths with XDG = %v, want %v", got, want)
+	}
+
+	got = SearchPaths("", "/home/u")
+	if want := filepath.Join("/home/u", ".config", "kforwardctl", "config.yaml"); len(got) != 2 || got[1] != want {
+		t.Fatalf("SearchPaths with home = %v, want second entry %s", got, want)
+	}
+
+	if got = SearchPaths("", ""); len(got) != 1 {
+		t.Fatalf("SearchPaths without dirs = %v, want only local path", got)
+	}
+}
+
+func TestResolve(t *testing.T) {
+	first := writeTempConfig(t, "forwards: []\n")
+	second := writeTempConfig(t, "forwards: []\n")
+	missing := filepath.Join(t.TempDir(), "missing.yaml")
+
+	got, err := Resolve("explicit.yaml", []string{first})
+	if err != nil || got != "explicit.yaml" {
+		t.Fatalf("explicit path: got %q, err %v", got, err)
+	}
+
+	got, err = Resolve("", []string{missing, first, second})
+	if err != nil || got != first {
+		t.Fatalf("first existing: got %q, err %v, want %q", got, err, first)
+	}
+
+	if _, err = Resolve("", []string{missing}); err == nil {
+		t.Fatal("expected error when no candidate exists")
+	}
+}
+
 func TestLoad_AppliesDefaults(t *testing.T) {
 	path := writeTempConfig(t, `
 forwards:

@@ -13,3 +13,6 @@ release notes are generated automatically from
 
 - Initial public release preparation: LICENSE, README, CI, GoReleaser-based
   release automation, `--version` flag, human-friendly CLI output.
+- Config lookup: `--config`, then `./.kforwardctl.yaml`, then
+  `$XDG_CONFIG_HOME/kforwardctl/config.yaml` (`~/.config/...`).
+- Supervisor resets the restart back-off after a stable run.

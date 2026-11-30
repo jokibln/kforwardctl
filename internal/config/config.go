@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -34,6 +36,37 @@ type Forward struct {
 	LocalAddress string `yaml:"localAddress"`
 	LocalPort    int    `yaml:"localPort"`
 	Port         int    `yaml:"port"`
+}
+
+// LocalConfigName is the file name looked up in the current working directory.
+const LocalConfigName = ".kforwardctl.yaml"
+
+// SearchPaths returns the default config file locations in priority order:
+// the working directory first, then the user config directory
+// ($XDG_CONFIG_HOME, falling back to ~/.config). Empty inputs are skipped.
+func SearchPaths(xdgConfigHome, homeDir string) []string {
+	paths := []string{LocalConfigName}
+	switch {
+	case xdgConfigHome != "":
+		paths = append(paths, filepath.Join(xdgConfigHome, "kforwardctl", "config.yaml"))
+	case homeDir != "":
+		paths = append(paths, filepath.Join(homeDir, ".config", "kforwardctl", "config.yaml"))
+	}
+	return paths
+}
+
+// Resolve returns the config file to load. An explicit path always wins and
+// is returned unchanged; otherwise the first existing candidate is used.
+func Resolve(explicit string, candidates []string) (string, error) {
+	if explicit != "" {
+		return explicit, nil
+	}
+	for _, p := range candidates {
+		if info, err := os.Stat(p); err == nil && !info.IsDir() {
+			return p, nil
+		}
+	}
+	return "", fmt.Errorf("no config file found (searched: %s); use --config or see the README", strings.Join(candidates, ", "))
 }
 
 // Load reads the YAML config file at path and applies defaults.

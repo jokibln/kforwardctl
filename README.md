@@ -48,8 +48,14 @@ archive for your platform, extract it, and put the `kforwardctl` binary on your
 
 ### Homebrew
 
-Not yet available — planned for a future release once the project has its
-first tagged releases published.
+Planned (via a personal tap). Once available:
+
+```sh
+brew install jokibln/tap/kforwardctl
+```
+
+Homebrew installs only the binary (`$(brew --prefix)/bin/kforwardctl`); it does
+not create a config file. See [Quick start](#quick-start) below.
 
 ### From source
 
@@ -59,15 +65,25 @@ cd kforwardctl
 go build -o build/kforwardctl ./cmd/kforwardctl
 ```
 
+## Quick start
+
+```sh
+mkdir -p ~/.config/kforwardctl
+curl -fsSL https://raw.githubusercontent.com/jokibln/kforwardctl/main/configs/kforwardctl.example.yaml \
+  -o ~/.config/kforwardctl/config.yaml
+$EDITOR ~/.config/kforwardctl/config.yaml
+kforwardctl up
+```
+
 ## Usage
 
 ```sh
-kforwardctl up --config .kforwardctl.yaml
+kforwardctl up
 ```
 
 | Flag          | Env                     | Default              | Description                                        |
 |---------------|-------------------------|-----------------------|-----------------------------------------------------|
-| `--config,-c` | `KFORWARDCTL_CONFIG`    | `.kforwardctl.yaml`   | Path to the YAML config file.                       |
+| `--config,-c` | `KFORWARDCTL_CONFIG`    | see [Configuration](#configuration) | Path to the YAML config file.         |
 | `--log-level` | `KFORWARDCTL_LOG_LEVEL` | `info`                | `debug`, `info`, `warn`, or `error`.                 |
 | `--log-json`  | `KFORWARDCTL_LOG_JSON`  | `false`               | Emit structured JSON logs instead of human output.   |
 | `--version`   | –                       | –                     | Print version information and exit.                 |
@@ -81,8 +97,13 @@ manager or shipping logs to a log aggregator.
 
 ## Configuration
 
-`kforwardctl` reads a YAML file (default `.kforwardctl.yaml`, override with `--config` /
-`KFORWARDCTL_CONFIG`). See [`configs/kforwardctl.example.yaml`](configs/kforwardctl.example.yaml) for
+`kforwardctl` reads a YAML file. It is looked up in this order:
+
+1. `--config` / `KFORWARDCTL_CONFIG`
+2. `./.kforwardctl.yaml` (current directory)
+3. `$XDG_CONFIG_HOME/kforwardctl/config.yaml`, or `~/.config/kforwardctl/config.yaml`
+
+See [`configs/kforwardctl.example.yaml`](configs/kforwardctl.example.yaml) for
 a fully annotated example:
 
 ```yaml
