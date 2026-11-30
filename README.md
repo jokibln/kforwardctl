@@ -73,8 +73,7 @@ go build -o build/kforwardctl ./cmd/kforwardctl
 
 ```sh
 mkdir -p ~/.config/kforwardctl
-curl -fsSL https://raw.githubusercontent.com/jokibln/kforwardctl/main/configs/kforwardctl.example.yaml \
-  -o ~/.config/kforwardctl/config.yaml
+kforwardctl config example > ~/.config/kforwardctl/config.yaml
 $EDITOR ~/.config/kforwardctl/config.yaml
 kforwardctl up
 ```
@@ -91,6 +90,10 @@ kforwardctl up
 | `--log-level` | `KFORWARDCTL_LOG_LEVEL` | `info`                | `debug`, `info`, `warn`, or `error`.                 |
 | `--log-json`  | `KFORWARDCTL_LOG_JSON`  | `false`               | Emit structured JSON logs instead of human output.   |
 | `--version`   | –                       | –                     | Print version information and exit.                 |
+
+Other commands: `kforwardctl config example` prints an annotated example
+config to stdout. Run `kforwardctl --help` or `kforwardctl <command> --help`
+for details and examples.
 
 By default, `kforwardctl` prints compact, colored status lines meant for interactive
 terminal use. Colors are automatically disabled when stderr isn't a terminal

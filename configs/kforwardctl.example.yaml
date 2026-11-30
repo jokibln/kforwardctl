@@ -1,5 +1,6 @@
 # Example configuration for kforwardctl.
-# Copy to .kforwardctl.yaml at the project root or pass via --config / KFORWARDCTL_CONFIG.
+# Save as ~/.config/kforwardctl/config.yaml or ./.kforwardctl.yaml, or pass it via
+# --config / KFORWARDCTL_CONFIG. Print this file with: kforwardctl config example
 
 kubeContext: ""           # Optional: global kube context, can be overridden per forward
 

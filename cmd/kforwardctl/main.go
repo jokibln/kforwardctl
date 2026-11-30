@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/alecthomas/kong"
 
+	"github.com/jokibln/kforwardctl/configs"
 	"github.com/jokibln/kforwardctl/internal/config"
 	"github.com/jokibln/kforwardctl/internal/process"
 	"github.com/jokibln/kforwardctl/internal/supervisor"
@@ -31,12 +33,69 @@ var (
 
 // CLI is the top-level kong command structure.
 type CLI struct {
-	LogLevel string           `kong:"name='log-level',env='KFORWARDCTL_LOG_LEVEL',default='info',enum='debug,info,warn,error',help='Verbosity of the CLI output.'"`
-	LogJSON  bool             `kong:"name='log-json',env='KFORWARDCTL_LOG_JSON',default='false',help='Emit structured JSON logs instead of human-readable output.'"`
+	LogLevel string           `kong:"name='log-level',env='KFORWARDCTL_LOG_LEVEL',default='info',enum='debug,info,warn,error',help='Verbosity: debug (also shows raw kubectl output), info, warn or error.'"`
+	LogJSON  bool             `kong:"name='log-json',env='KFORWARDCTL_LOG_JSON',default='false',help='Emit one structured JSON log object per line instead of colored status lines (useful under a process manager). Colors are disabled automatically when stderr is not a terminal or NO_COLOR is set.'"`
 	Version  kong.VersionFlag `kong:"name='version',help='Print version information and exit.'"`
 
-	Up UpCmd `kong:"cmd,help='Start and supervise all configured port forwards.'"`
+	Up     UpCmd     `kong:"cmd,help='Start and supervise all configured port forwards.'"`
+	Config ConfigCmd `kong:"cmd,help='Work with the configuration file.'"`
 }
+
+const rootDescription = `kforwardctl supervises multiple "kubectl port-forward" processes at once.
+
+It restarts a forward with exponential back-off when kubectl exits or the local port stops accepting connections, and prints one compact status line per event instead of raw kubectl output.
+
+Requires kubectl in your PATH, configured with access to the target cluster(s).
+
+Quick start:
+  kforwardctl config example > ~/.config/kforwardctl/config.yaml
+  $EDITOR ~/.config/kforwardctl/config.yaml
+  kforwardctl up
+
+More information: https://github.com/jokibln/kforwardctl`
+
+const upHelp = `Reads the configuration file, starts one kubectl port-forward per entry under "forwards" and keeps them running until you press Ctrl+C or send SIGTERM.
+
+The config file is looked up in this order:
+  1. --config / $KFORWARDCTL_CONFIG
+  2. ./.kforwardctl.yaml
+  3. $XDG_CONFIG_HOME/kforwardctl/config.yaml (default: ~/.config/kforwardctl/config.yaml)
+
+Examples:
+  kforwardctl up
+  kforwardctl up --config ./staging.yaml
+  kforwardctl --log-level debug up
+  kforwardctl --log-json up`
+
+// ConfigCmd groups configuration helpers.
+type ConfigCmd struct {
+	Example ConfigExampleCmd `kong:"cmd,help='Print an annotated example configuration to stdout.'"`
+}
+
+const configExampleHelp = `Examples:
+  kforwardctl config example
+  mkdir -p ~/.config/kforwardctl && kforwardctl config example > ~/.config/kforwardctl/config.yaml`
+
+// ConfigExampleCmd prints the embedded example configuration.
+type ConfigExampleCmd struct{}
+
+// Help implements kong.HelpProvider and renders the detailed help text.
+func (ConfigExampleCmd) Help() string { return configExampleHelp }
+
+// Run writes the example configuration to stdout.
+func (ConfigExampleCmd) Run() error {
+	return writeExample(os.Stdout)
+}
+
+func writeExample(w io.Writer) error {
+	if _, err := w.Write(configs.Example); err != nil {
+		return fmt.Errorf("write example config: %w", err)
+	}
+	return nil
+}
+
+// Help implements kong.HelpProvider and renders the detailed help text.
+func (UpCmd) Help() string { return upHelp }
 
 // UpCmd starts the supervisor.
 type UpCmd struct {
@@ -82,12 +141,7 @@ func (u *UpCmd) Run(reporter ui.Reporter) error {
 
 func main() {
 	var cli CLI
-	kctx := kong.Parse(&cli,
-		kong.Name("kforwardctl"),
-		kong.Description("kforwardctl - Kubernetes port-forward supervisor"),
-		kong.UsageOnError(),
-		kong.Vars{"version": versionString()},
-	)
+	kctx := kong.Parse(&cli, kongOptions()...)
 
 	reporter := buildReporter(cli.LogLevel, cli.LogJSON)
 	kctx.BindTo(reporter, (*ui.Reporter)(nil))
@@ -95,6 +149,18 @@ func main() {
 	if err := kctx.Run(); err != nil {
 		reporter.Error("command failed", err)
 		os.Exit(1)
+	}
+}
+
+func kongOptions() []kong.Option {
+	return []kong.Option{
+		kong.Name("kforwardctl"),
+		kong.Description(rootDescription),
+		kong.UsageOnError(),
+		kong.ConfigureHelp(kong.HelpOptions{Compact: true}),
+		kong.Vars{
+			"version": versionString(),
+		},
 	}
 }
 

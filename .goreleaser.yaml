@@ -78,10 +78,9 @@ homebrew_casks:
       kforwardctl requires kubectl in your PATH (https://kubernetes.io/docs/tasks/tools/,
       or `brew install kubernetes-cli`).
 
-      It also needs a config file. Copy the example to get started:
+      It also needs a config file. Create one from the built-in example:
         mkdir -p ~/.config/kforwardctl
-        curl -fsSL https://raw.githubusercontent.com/jokibln/kforwardctl/main/configs/kforwardctl.example.yaml \
-          -o ~/.config/kforwardctl/config.yaml
+        kforwardctl config example > ~/.config/kforwardctl/config.yaml
     # The binary is not signed/notarized; remove the quarantine flag so
     # Gatekeeper does not block it.
     hooks:
