@@ -22,6 +22,7 @@ import (
 type PortForward struct {
 	cmd      *exec.Cmd
 	done     chan error
+	exited   chan struct{}
 	stopOnce sync.Once
 	reporter ui.ForwardReporter
 }
@@ -70,6 +71,7 @@ func Start(ctx context.Context, globalKubeContext string, f config.Forward, repo
 	pf := &PortForward{
 		cmd:      cmd,
 		done:     make(chan error, 1),
+		exited:   make(chan struct{}),
 		reporter: reporter,
 	}
 
@@ -85,6 +87,7 @@ func Start(ctx context.Context, globalKubeContext string, f config.Forward, repo
 	go func() {
 		pf.done <- cmd.Wait()
 		close(pf.done)
+		close(pf.exited)
 	}()
 
 	return pf, nil
@@ -113,7 +116,7 @@ func (p *PortForward) Stop() {
 		}
 
 		select {
-		case <-p.done:
+		case <-p.exited:
 			return
 		case <-time.After(2 * time.Second):
 		}
