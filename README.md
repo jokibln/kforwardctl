@@ -115,8 +115,9 @@ globally and/or overridden per forward.
 
 ## Contributing
 
-Contributions are welcome! Please see [`CONTRIBUTING.md`](CONTRIBUTING.md)
-for branch/commit conventions and the local development workflow. See
+This project does not accept external contributions. See
+[`CONTRIBUTING.md`](CONTRIBUTING.md) for details and the maintainer's
+development workflow. See
 [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) for the maintainer
 release process.
 

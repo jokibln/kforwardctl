@@ -1,7 +1,13 @@
 # Contributing to kforwardctl
 
-Thanks for your interest in contributing! This document summarizes the
-conventions used in this repository.
+> **Note:** This project is maintained by its owner only. External
+> contributions (pull requests, feature requests, and code changes) are
+> **not accepted**, and unsolicited pull requests will be closed without
+> review. You are welcome to fork the repository under the terms of the
+> [LICENSE](LICENSE).
+
+This document summarizes the conventions used in this repository for the
+maintainer and automated tooling.
 
 ## Language
 
@@ -53,5 +59,6 @@ goreleaser release --snapshot --clean
 
 ## Reporting issues
 
-Please include your `kforwardctl` version (`kforwardctl --version`), OS/architecture, the
+Bug reports may be filed as issues, but there is no guarantee of a response
+or a fix. Please include your `kforwardctl` version (`kforwardctl --version`), OS/architecture, the
 relevant part of your `.kforwardctl.yaml`, and the command you ran.
