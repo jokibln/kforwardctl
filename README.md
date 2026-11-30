@@ -46,7 +46,7 @@ Prebuilt binaries for macOS and Linux (amd64/arm64) are attached to each
 archive for your platform, extract it, and put the `kforwardctl` binary on your
 `PATH`.
 
-### Homebrew
+### Homebrew (macOS)
 
 Install via the personal tap:
 
@@ -57,6 +57,9 @@ brew install --cask jokibln/tap/kforwardctl
 This installs the binary (`$(brew --prefix)/bin/kforwardctl`). `kubectl` is not
 installed automatically; install it separately (e.g. `brew install kubernetes-cli`).
 It does not create a config file. See [Quick start](#quick-start) below.
+
+On Linux, use the release archive or `go install` instead; the Homebrew cask
+is only supported on macOS.
 
 ### From source
 

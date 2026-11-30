@@ -75,7 +75,8 @@ homebrew_casks:
     homepage: https://github.com/jokibln/kforwardctl
     description: Kubernetes port-forward supervisor with human-friendly CLI output
     caveats: |
-      kforwardctl requires kubectl in your PATH (e.g. `brew install kubernetes-cli`).
+      kforwardctl requires kubectl in your PATH (https://kubernetes.io/docs/tasks/tools/,
+      or `brew install kubernetes-cli`).
 
       It also needs a config file. Copy the example to get started:
         mkdir -p ~/.config/kforwardctl

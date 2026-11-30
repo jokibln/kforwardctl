@@ -33,7 +33,7 @@ func EnsureKubectl() error {
 
 func ensureKubectl(lookPath func(string) (string, error)) error {
 	if _, err := lookPath("kubectl"); err != nil {
-		return fmt.Errorf("kubectl not found in PATH (install it, e.g. `brew install kubernetes-cli`): %w", err)
+		return fmt.Errorf("kubectl not found in PATH (see https://kubernetes.io/docs/tasks/tools/ for installation): %w", err)
 	}
 	return nil
 }
